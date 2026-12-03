@@ -1,7 +1,4 @@
-// CAMBERLINE — every tuning number and colour in one place. The world is a
-// fixed 1280x720 logical viewport; the camera follows the player car at 1:1
-// scale, so a 220-unit road reads 220 px wide and a 100-unit car reads
-// 100 px long — the thumbnail scale the judge actually sees.
+// CAMBERLINE — every tuning
 
 export const VIEW = { width: 1280, height: 720 };
 export const STEP = 1 / 60;
@@ -24,7 +21,7 @@ export const PALETTE = {
   smoke: 'rgba(245,242,230,0.85)',
   dust: 'rgba(214,178,120,0.8)',
   spark: '#ffb02e',
-  shadow: 'rgba(8,10,16,0.55)',
+  shadow: 'rgba(8,10,16,0.63)',
   card: 'rgba(12,16,24,0.82)',
   cardEdge: 'rgba(245,247,250,0.22)',
   text: '#f5f7fa',
@@ -32,8 +29,7 @@ export const PALETTE = {
   gold: '#ffc41c',
 };
 
-// High-pop liveries only — never charcoal, navy or grey: a car must pop off
-// the slate tarmac at 256x160.
+// High-pop liveries only — never
 export const LIVERIES = {
   vermilion: { body: '#ff3b1f', dark: '#c2220d', light: '#ff7a5c', accent: '#faf6ec' },
   cobalt: { body: '#1e88ff', dark: '#0d55b8', light: '#6db3ff', accent: '#faf6ec' },

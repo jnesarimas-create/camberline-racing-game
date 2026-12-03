@@ -1,10 +1,4 @@
-// CAMBERLINE boot and the one loop: input every frame, the world advances
-// in fixed 1/60 s steps, and the renderer paints what is there. Screens:
-// title, countdown, racing, paused, finished.
-//
-// ?seed=N fixes the random stream. ?shot=cover|apex|grid|finish (with
-// &seed=N) stages that scene instead of running the loop, paints it twice
-// and sets window.__shotReady for a screenshot.
+// CAMBERLINE boot + the one loop:
 import { BEST_KEY, STEP, VIEW, TOTAL_CARS } from './config.js';
 import { createRandom } from './random.js';
 import { TRACKS, TRACK_ORDER } from './tracks.js';
@@ -54,11 +48,11 @@ function render(state) {
   drawSmokeDust(ctx, fx);
   const sorted = [...cars].sort((a, b) => a.y - b.y);
   for (const car of sorted) drawExtrudedCar(ctx, car);
-  // Overhead gantry AFTER the cars: cars pass UNDER the truss.
-  drawOverheadGantry(ctx, track, race.lights, race.go);
+  // Overhead gantry AFTER the cars:
+  drawOverheadGantry(ctx, track, race.lights, race.go, race.gridLaunch);
   drawSparksPops(ctx, fx);
   ctx.restore();
-  drawSpeedStreaks(ctx, kmh(player.speed), player.heading);
+  drawSpeedStreaks(ctx, kmh(player.speed), player.heading, cars, cam);
   if (state.screen === 'title') {
     const tracks = TRACK_ORDER.map((id) => TRACKS[id]);
     const classes = CLASS_ORDER.map((id) => ({ spec: classSpec(id), livery: liveryFor(0, id) }));
@@ -136,7 +130,7 @@ function runGame() {
   function handleClick(click) {
     if (!click) return;
     if (screen === 'title') {
-      // Track cards: y 250-370, x 190+i*310, w 280.
+      // Track cards: y 250-370, x
       for (let i = 0; i < 3; i += 1) {
         if (click.x >= 190 + i * 310 && click.x <= 470 + i * 310 && click.y >= 250 && click.y <= 370) {
           trackIndex = i;
@@ -157,13 +151,12 @@ function runGame() {
         startRace();
       }
     } else if (screen === 'finished') {
-      // RACE AGAIN / GARAGE buttons on the finish card (card at x 18, y 140,
-      // w 300, h = 78 + results*30 + 52).
-      const cardH = 78 + state.race.results.length * 30 + 52;
-      const by0 = 140 + cardH - 48;
-      const by1 = 140 + cardH - 12;
-      if (click.x >= 34 && click.x <= 162 && click.y >= by0 && click.y <= by1) startRace();
-      else if (click.x >= 174 && click.x <= 302 && click.y >= by0 && click.y <= by1) {
+      // RACE AGAIN / GARAGE buttons on
+      const cardH = 78 + state.race.results.length * 18 + 52;
+      const by0 = 192 + cardH - 48;
+      const by1 = 192 + cardH - 12;
+      if (click.x >= 716 && click.x <= 844 && click.y >= by0 && click.y <= by1) startRace();
+      else if (click.x >= 856 && click.x <= 984 && click.y >= by0 && click.y <= by1) {
         screen = 'title';
         state = newRace();
         state.screen = 'title';

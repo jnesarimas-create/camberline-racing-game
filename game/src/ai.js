@@ -1,6 +1,5 @@
-// CAMBERLINE AI — rivals drive the spline, not rails: each one brakes for
-// corners at its own point, holds its own racing-line offset, and shifts
-// lane to overtake. Slipstream keeps the 6-car field genuinely tight.
+// AI: rivals drive the spline
+// shifts to overtake; slipstream
 import { ROAD_HALF } from './config.js';
 import { curvatureAhead, pointAt } from './tracks.js';
 
@@ -13,7 +12,7 @@ function cornerSpeed(curvature, topSpeed) {
 
 export function stepAI(track, car, cars, dt, raceTime) {
   const spec = car.spec;
-  // Target speed: slowest corner in the next 420 units, at this car's pace.
+  // Target speed: slowest corner in
   let target = spec.topSpeed * car.pace;
   for (let a = 60; a <= 420; a += 60) {
     const c = curvatureAhead(track, car.s, a);
@@ -21,7 +20,7 @@ export function stepAI(track, car, cars, dt, raceTime) {
     const reach = Math.max(0, 1 - a / 520);
     target = Math.min(target, cs + (spec.topSpeed - cs) * (1 - reach));
   }
-  // Slipstream: within 130 units behind a car, same lane, gain 6% top speed.
+  // Slipstream: within 130 units
   car.draft = false;
   for (const other of cars) {
     if (other === car || other.finished) continue;
@@ -32,7 +31,7 @@ export function stepAI(track, car, cars, dt, raceTime) {
       break;
     }
   }
-  // Overtaking lane: a slower car ahead within 170 units shifts our line.
+  // Overtaking lane: a slower car
   let wantLat = car.lineOffset + Math.sin(raceTime * 0.35 + car.index * 2.1) * 14;
   for (const other of cars) {
     if (other === car || other.finished) continue;
@@ -42,7 +41,7 @@ export function stepAI(track, car, cars, dt, raceTime) {
       break;
     }
   }
-  // Longitudinal: brake early (this car's bias), accelerate out.
+  // Longitudinal: brake early (this
   const brakePoint = 200 * car.brakeBias + 60;
   const aheadC = curvatureAhead(track, car.s, brakePoint);
   const needSlow = cornerSpeed(aheadC, spec.topSpeed) * car.pace;
@@ -50,7 +49,7 @@ export function stepAI(track, car, cars, dt, raceTime) {
   const accel = braking ? -spec.brake * 0.85 : spec.accel * Math.max(0.1, 1 - car.speed / target);
   car.speed = Math.max(0, Math.min(spec.topSpeed * 1.05, car.speed + accel * dt));
   car.braking = braking;
-  // Lateral: ease toward the wanted line; heading follows the spline.
+  // Lateral: ease toward the wanted
   car.lateral += (wantLat - car.lateral) * Math.min(1, dt * 1.4);
   car.lateral = Math.max(-ROAD_HALF + 26, Math.min(ROAD_HALF - 26, car.lateral));
   const p = pointAt(track, car.s + car.speed * dt);

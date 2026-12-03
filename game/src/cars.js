@@ -1,5 +1,4 @@
-// CAMBERLINE cars — 3 classes with distinct silhouettes, handling and
-// liveries, and the 6-car field (player + 5 AI rivals) each race runs.
+// Cars: 3 classes, distinct
 import { CAR_CLASSES, LIVERIES, AI_NAMES } from './config.js';
 import { pointAt } from './tracks.js';
 
@@ -57,7 +56,7 @@ export function createField(track, playerClass) {
       surge: 0,
       finished: false,
       finishTime: 0,
-      // AI personality: how early it brakes, its racing-line offset, pace.
+      // AI personality: how early it
       brakeBias: 0.86 + ((i * 37) % 10) / 100,
       lineOffset: -40 + ((i * 53) % 80),
       pace: 0.93 + ((i * 29) % 8) / 100,

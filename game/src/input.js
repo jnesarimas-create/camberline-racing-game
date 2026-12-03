@@ -1,6 +1,5 @@
-// CAMBERLINE input — keyboard driving plus mouse: title-card clicks, the
-// START button, RACE AGAIN / GARAGE, and optional cursor steering. One-shot
-// presses are queued as bit flags and taken once by the loop.
+// Input: keyboard driving + mouse
+// one-shot presses queue as bit
 import { VIEW } from './config.js';
 
 export const ACTION_CONFIRM = 1;
@@ -77,8 +76,7 @@ export function createInput(target) {
   return {
     /** Driving input for one step: steer -1..1, throttle, brake, handbrake. */
     drive() {
-      // Cursor steering: mouse held left/right of centre steers, left click
-      // throttles and right click brakes — only while the mouse is down.
+      // Cursor steering: held
       let steer = (right ? 1 : 0) - (left ? 1 : 0);
       let throttle = up ? 1 : 0;
       let brake = down ? 1 : 0;

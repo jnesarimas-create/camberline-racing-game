@@ -1,7 +1,4 @@
-// CAMBERLINE tracks — closed Catmull-Rom spline circuits, sampled once into
-// a dense polyline with curvature, plus the per-track biome that frames them.
-// A car's progress is a single number s (distance along the spline), so the
-// race, the AI and the screenshot staging all speak the same language.
+// Tracks: closed Catmull-Rom
 import { ROAD_HALF } from './config.js';
 import { createRandom } from './random.js';
 
@@ -48,7 +45,6 @@ function buildSpline(points) {
     const p3 = points[(i + 2) % n];
     for (let k = 0; k < per; k += 1) pts.push(catmull(p0, p1, p2, p3, k / per));
   }
-  // Cumulative distance, tangent angle and curvature per sample.
   const dist = new Float64Array(pts.length + 1);
   const angle = new Float64Array(pts.length);
   for (let i = 0; i < pts.length; i += 1) {
@@ -106,7 +102,6 @@ function nearestS(spline, x, y, guessS) {
     const d = dx * dx + dy * dy;
     if (d < bestD) { bestD = d; best = i; }
   }
-  // Refine: walk a few steps either way while distance still falls.
   for (let dir = -1; dir <= 1; dir += 2) {
     let i = best;
     for (let k = 0; k < 12; k += 1) {
@@ -127,6 +122,15 @@ function nearestS(spline, x, y, guessS) {
 }
 
 /** Scatter props (pines, walls, light pools) seeded outside the tarmac. */
+function minDistToSpline(track, x, y) {
+  let best = Infinity;
+  for (const p of track.spline.pts) {
+    const d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
+    if (d < best) best = d;
+  }
+  return Math.sqrt(best);
+}
+
 function scatterProps(track, seed, count, kinds) {
   const rng = createRandom(seed);
   const out = [];
@@ -135,8 +139,7 @@ function scatterProps(track, seed, count, kinds) {
     guard += 1;
     const x = track.bounds.x0 + rng() * (track.bounds.x1 - track.bounds.x0);
     const y = track.bounds.y0 + rng() * (track.bounds.y1 - track.bounds.y0);
-    const near = nearestS(track.spline, x, y, 0);
-    if (near.dist < ROAD_HALF + 70) continue;
+    if (minDistToSpline(track, x, y) < ROAD_HALF + 70) continue;
     out.push({ x, y, kind: kinds[Math.floor(rng() * kinds.length)], r: 14 + rng() * 34, a: rng() * Math.PI * 2 });
   }
   return out;
@@ -151,6 +154,11 @@ function makeTrack(def) {
   }
   const track = { ...def, spline, bounds: { x0: x0 - 320, y0: y0 - 320, x1: x1 + 320, y1: y1 + 320 } };
   track.props = scatterProps(track, def.seed, def.propCount, def.propKinds);
+  // Per-track keep-filter for
+  if (def.propKeep) track.props = track.props.filter(def.propKeep);
+  if (def.landmarks) {
+    track.props = track.props.filter((p) => !def.landmarks.some((l) => Math.hypot(p.x - l.x, p.y - l.y) < 100));
+  }
   if (def.landmarks) track.props.push(...def.landmarks);
   return track;
 }
@@ -163,30 +171,57 @@ export const TRACKS = {
     seed: 11,
     propCount: 26,
     propKinds: ['tree'],
+    propKeep: (p) => p.y < 1510 && p.x < 2140,
     ground: '#3d8d46',
     groundDark: '#2f7038',
-    sea: '#128aa4',
-    seaDeep: '#0b627a',
+    sea: '#108ca8',
+    seaDeep: '#0a647d',
     foam: '#eaf6f4',
     wall: '#dfc092',
     points: [
-      { x: 1100, y: 1330 }, { x: 1600, y: 1330 }, { x: 1950, y: 1300 },
-      { x: 2130, y: 1180 }, { x: 2180, y: 980 }, { x: 2100, y: 800 },
-      { x: 1960, y: 720 }, { x: 1780, y: 640 }, { x: 1580, y: 360 },
-      { x: 1420, y: 300 }, { x: 1180, y: 470 }, { x: 980, y: 360 },
-      { x: 760, y: 420 }, { x: 600, y: 540 }, { x: 480, y: 720 },
-      { x: 420, y: 900 }, { x: 400, y: 1080 }, { x: 460, y: 1240 },
-      { x: 640, y: 1320 },
+      { x: 1100, y: 1430 }, { x: 1600, y: 1430 }, { x: 1900, y: 1430 },
+      { x: 2040, y: 1392 }, { x: 2142, y: 1290 }, { x: 2180, y: 1150 },
+      { x: 2142, y: 1010 }, { x: 2040, y: 908 }, { x: 1900, y: 810 },
+      { x: 1600, y: 760 }, { x: 1300, y: 860 }, { x: 1000, y: 760 },
+      { x: 680, y: 810 },
+      { x: 540, y: 908 }, { x: 438, y: 1010 }, { x: 400, y: 1150 },
+      { x: 438, y: 1290 }, { x: 540, y: 1392 }, { x: 680, y: 1430 },
     ],
-    landmarks: [{ x: 1200, y: 1570, kind: 'stand', r: 330, a: 0 }],
+    landmarks: [
+      // Grandstand west, clear of the
+      { x: 840, y: 1140, kind: 'stand', r: 140, a: 0 },
+      { x: 1600, y: 1240, kind: 'garage', r: 130, a: 0 },
+      { x: 1600, y: 1300, kind: 'pitlane', r: 130, a: 0 },
+      { x: 840, y: 1068, kind: 'plaza', r: 140, a: 0 },
+      { x: 1020, y: 1010, kind: 'cypress', r: 24, a: 0 },
+      { x: 1075, y: 995, kind: 'cypress', r: 26, a: 0 },
+      { x: 1130, y: 1015, kind: 'cypress', r: 28, a: 0 },
+      { x: 1700, y: 1010, kind: 'olive', r: 24, a: 0 },
+      { x: 1760, y: 1000, kind: 'olive', r: 22, a: 0 },
+      { x: 1040, y: 1210, kind: 'tree', r: 22, a: 0 },
+      { x: 1105, y: 1185, kind: 'tree', r: 26, a: 0 },
+      { x: 1055, y: 1285, kind: 'tree', r: 20, a: 0 },
+      // Braking boards (100, 50) on
+      { x: 1834, y: 1290, kind: 'distboard', r: 17, a: 0, label: '100' },
+      { x: 1898, y: 1290, kind: 'distboard', r: 17, a: 0, label: '50' },
+      // Upper-right infield diorama:
+      { x: 1820, y: 1145, kind: 'villa', r: 42, a: 0 },
+      // Spectator yacht moored in the
+      { x: 1680, y: 1700, kind: 'yacht', r: 46, a: 0 },
+      { x: 1770, y: 1105, kind: 'cypress', r: 22, a: 0 },
+      { x: 1885, y: 1105, kind: 'olive', r: 22, a: 0 },
+      { x: 1905, y: 1185, kind: 'cypress', r: 20, a: 0 },
+      { x: 1905, y: 1215, kind: 'gpsign', r: 30, a: 0 },
+    ],
   }),
   glacier: makeTrack({
     id: 'glacier',
     name: 'Glacier Crest',
     blurb: 'Alpine switchbacks — heavy braking hairpins, pine walls.',
     seed: 23,
-    propCount: 46,
-    propKinds: ['pine', 'rock'],
+    propCount: 14,
+    propKinds: ['rock'],
+    propKeep: (p) => !(p.x > 1700 && p.x < 2050 && p.y > 1500 && p.y < 1750),
     ground: '#e8f0f7',
     groundDark: '#c9d8e6',
     sea: '#b8d2e8',
@@ -194,11 +229,72 @@ export const TRACKS = {
     foam: '#ffffff',
     wall: '#8fa3b5',
     points: [
-      { x: 1100, y: 1340 }, { x: 1600, y: 1330 }, { x: 1900, y: 1240 },
-      { x: 2050, y: 1050 }, { x: 2000, y: 860 }, { x: 1780, y: 720 },
-      { x: 1500, y: 560 }, { x: 1240, y: 410 }, { x: 980, y: 400 },
-      { x: 700, y: 490 }, { x: 1260, y: 820 }, { x: 660, y: 1150 },
-      { x: 1000, y: 1300 },
+      { x: 1100, y: 1980 }, { x: 1600, y: 1980 }, { x: 1950, y: 1960 },
+      { x: 2120, y: 1750 }, { x: 2160, y: 1400 }, { x: 2140, y: 1100 },
+      { x: 2050, y: 900 }, { x: 1938, y: 721 },
+      { x: 1910, y: 580 }, { x: 1862, y: 440 }, { x: 1760, y: 338 },
+      { x: 1620, y: 300 },
+      { x: 1400, y: 300 }, { x: 1000, y: 300 }, { x: 700, y: 300 },
+      { x: 560, y: 338 }, { x: 458, y: 440 }, { x: 420, y: 580 },
+      { x: 458, y: 720 }, { x: 560, y: 822 }, { x: 700, y: 860 },
+      { x: 1000, y: 860 }, { x: 1450, y: 860 },
+      { x: 1590, y: 898 }, { x: 1692, y: 1000 }, { x: 1730, y: 1140 },
+      { x: 1692, y: 1280 }, { x: 1590, y: 1382 }, { x: 1450, y: 1420 },
+      { x: 1000, y: 1420 }, { x: 700, y: 1420 },
+      { x: 560, y: 1458 }, { x: 458, y: 1560 }, { x: 420, y: 1700 },
+      { x: 458, y: 1840 }, { x: 560, y: 1942 }, { x: 700, y: 1980 },
+    ],
+    // Alpine landmarks around hairpin
+    landmarks: [
+      // Top-left cluster, shifted
+      { x: 985, y: 1080, kind: 'pine', r: 26 },
+      { x: 1017, y: 1098, kind: 'pine', r: 22 },
+      { x: 955, y: 1102, kind: 'pine', r: 24 },
+      { x: 1003, y: 1118, kind: 'pine', r: 20 },
+      { x: 963, y: 1120, kind: 'pine', r: 23 },
+      { x: 1100, y: 1255, kind: 'pine', r: 25 },
+      { x: 1135, y: 1267, kind: 'pine', r: 21 },
+      { x: 1068, y: 1269, kind: 'pine', r: 24 },
+      { x: 1120, y: 1273, kind: 'pine', r: 20 },
+      { x: 1082, y: 1271, kind: 'pine', r: 22 },
+      { x: 1900, y: 1300, kind: 'pine', r: 24 },
+      { x: 1930, y: 1315, kind: 'pine', r: 21 },
+      { x: 1872, y: 1318, kind: 'pine', r: 23 },
+      { x: 1915, y: 1330, kind: 'pine', r: 20 },
+      { x: 1880, y: 1328, kind: 'pine', r: 22 },
+      { x: 1750, y: 750, kind: 'pine', r: 25 },
+      { x: 1780, y: 762, kind: 'pine', r: 21 },
+      { x: 1722, y: 765, kind: 'pine', r: 23 },
+      { x: 1766, y: 775, kind: 'pine', r: 20 },
+      { x: 1730, y: 772, kind: 'pine', r: 22 },
+      { x: 980, y: 1080, kind: 'pine', r: 24 },
+      { x: 1080, y: 1050, kind: 'pine', r: 20 },
+      { x: 1180, y: 1100, kind: 'pine', r: 26 },
+      { x: 1280, y: 1060, kind: 'pine', r: 22 },
+      { x: 1020, y: 1200, kind: 'pine', r: 25 },
+      { x: 1150, y: 1230, kind: 'pine', r: 21 },
+      { x: 1360, y: 1235, kind: 'pine', r: 24 },
+      { x: 1350, y: 1130, kind: 'pine', r: 20 },
+      { x: 1100, y: 1160, kind: 'pine', r: 23 },
+      { x: 1950, y: 1080, kind: 'pine', r: 22 },
+      { x: 1970, y: 1150, kind: 'pine', r: 25 },
+      { x: 1980, y: 1200, kind: 'pine', r: 21 },
+      { x: 1970, y: 1300, kind: 'pine', r: 24 },
+      { x: 2020, y: 1380, kind: 'pine', r: 20 },
+      { x: 2004, y: 1394, kind: 'pine', r: 23 },
+      { x: 2000, y: 1270, kind: 'pine', r: 22 },
+      { x: 1960, y: 1120, kind: 'pine', r: 25 },
+      { x: 1940, y: 1050, kind: 'pine', r: 20 },
+      { x: 1250, y: 1200, kind: 'chalet', r: 55, a: 0 },
+      { x: 1600, y: 650, kind: 'crag', r: 70, a: 0 },
+      { x: 850, y: 1200, kind: 'crag', r: 60, a: 0 },
+      // Slalom banner, open mid-left
+      { x: 1000, y: 1248, kind: 'slalom', r: 40, a: 0 },
+      // Red catch-fencing on a 260-unit
+      { x: 1936, y: 1170, kind: 'apexsign', r: 26, a: 0 },
+      { x: 1930, y: 1240, kind: 'apexsign', r: 26, a: 0 },
+      { x: 2075, y: 1140, kind: 'fence', r: 60, a: 1.57 },
+      { x: 1888, y: 1393, kind: 'fence', r: 100, a: 2.62 },
     ],
   }),
   harbor: makeTrack({
@@ -206,8 +302,9 @@ export const TRACKS = {
     name: 'Harbor Pier',
     blurb: 'Golden-dusk dockside — long straight, stadium chicane.',
     seed: 37,
-    propCount: 30,
-    propKinds: ['light', 'crate'],
+    // propCount 0 — random crates
+    propCount: 0,
+    propKinds: ['crate'],
     ground: '#687382',
     groundDark: '#5a6572',
     sea: '#0e2d4f',
@@ -215,12 +312,27 @@ export const TRACKS = {
     foam: '#3d6a94',
     wall: '#ffb84d',
     points: [
-      { x: 1000, y: 1300 }, { x: 1500, y: 1300 }, { x: 1950, y: 1290 },
-      { x: 2140, y: 1150 }, { x: 2160, y: 900 }, { x: 2080, y: 720 },
-      { x: 1900, y: 560 }, { x: 1600, y: 500 }, { x: 1400, y: 480 },
-      { x: 1310, y: 700 }, { x: 1120, y: 460 }, { x: 900, y: 470 },
-      { x: 650, y: 520 }, { x: 450, y: 700 }, { x: 380, y: 950 },
-      { x: 400, y: 1150 }, { x: 550, y: 1280 },
+      { x: 1000, y: 1650 }, { x: 1500, y: 1650 }, { x: 1980, y: 1650 },
+      { x: 2120, y: 1612 }, { x: 2222, y: 1510 }, { x: 2260, y: 1370 },
+      { x: 2260, y: 1000 }, { x: 2260, y: 760 },
+      { x: 2222, y: 620 }, { x: 2120, y: 518 }, { x: 1980, y: 480 },
+      { x: 1566, y: 480 },
+      { x: 1459, y: 501 }, { x: 1368, y: 562 },
+      { x: 1132, y: 798 }, { x: 1041, y: 859 }, { x: 934, y: 880 },
+      { x: 600, y: 880 },
+      { x: 460, y: 918 }, { x: 358, y: 1020 }, { x: 320, y: 1160 },
+      { x: 320, y: 1370 },
+      { x: 358, y: 1510 }, { x: 460, y: 1612 }, { x: 600, y: 1650 },
+    ],
+    landmarks: [
+      // Container stacks clear of the
+      { x: 835, y: 1400, kind: 'containers', r: 60, a: 0 },
+      { x: 1320, y: 1350, kind: 'containers', r: 60, a: 0 },
+      { x: 1150, y: 1450, kind: 'crane', r: 450, a: 0 },
+      { x: 710, y: 1425, kind: 'floodlight', r: 120, a: 0 },
+      { x: 1020, y: 1425, kind: 'floodlight', r: 120, a: 0 },
+      { x: 1445, y: 1425, kind: 'floodlight', r: 120, a: 0 },
+      { x: 1660, y: 1500, kind: 'marshal', r: 30, a: 0 },
     ],
   }),
 };

@@ -1,19 +1,29 @@
-// CAMBERLINE HUD — off-road corner telemetry only: lap + position top-left,
-// vector minimap top-right, big speed + gear + RPM bottom-right, track name
-// bottom-left. Nothing floats over the tarmac, nothing overlaps the cars.
+// HUD: corner telemetry only —
 import { PALETTE, VIEW, FONT, FONT_NUM, LAPS } from './config.js';
 import { fmtTime, gearFor, kmh, currentLapTime } from './race.js';
 import { minimapPoints } from './tracks.js';
 
-function card(ctx, x, y, w, h) {
+function card(ctx, x, y, w, h, accent) {
   ctx.save();
+  // Soft drop shadow + a crisp 2.5
+  ctx.shadowColor = 'rgba(6,8,14,0.48)';
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 4;
   ctx.fillStyle = PALETTE.card;
   ctx.strokeStyle = PALETTE.cardEdge;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 10);
   ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
   ctx.stroke();
+  if (accent) {
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.roundRect(x + 3, y + 2, w - 6, 2.5, 1.25);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -22,7 +32,7 @@ function drawMinimap(ctx, track, cars, player) {
   const h = 110;
   const x = VIEW.width - w - 18;
   const y = 18;
-  card(ctx, x, y, w, h);
+  card(ctx, x, y, w, h, '#f5f7fa');
   const pts = minimapPoints(track);
   let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
   for (const p of pts) {
@@ -56,7 +66,7 @@ function drawMinimap(ctx, track, cars, player) {
   ctx.moveTo(sp.x - 5, sp.y - 5);
   ctx.lineTo(sp.x + 5, sp.y + 5);
   ctx.stroke();
-  // Car dots: player white-ringed, rivals in livery colour.
+  // Car dots: player white-ringed,
   for (const car of cars) {
     const q = map({ x: car.x, y: car.y });
     ctx.fillStyle = car.livery.body;
@@ -75,7 +85,7 @@ function drawMinimap(ctx, track, cars, player) {
 export function drawHUD(ctx, race, cars, player, track) {
   const speed = kmh(player.speed);
   // Top-left: lap + position.
-  card(ctx, 18, 18, 190, 96);
+  card(ctx, 18, 18, 190, 96, '#ff3b1f');
   ctx.fillStyle = PALETTE.text;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
@@ -86,10 +96,8 @@ export function drawHUD(ctx, race, cars, player, track) {
   ctx.fillText(`POS ${race.playerPos}/6`, 34, 96);
   // Top-right: minimap.
   drawMinimap(ctx, track, cars, player);
-  // Bottom-right: speed + gear + RPM bar. Layout: gear in a gold circle on
-  // the left, big speed number right-aligned, KM/H small beneath it, RPM as
-  // a thin bar along the card bottom — nothing overlaps anything.
-  card(ctx, VIEW.width - 238, VIEW.height - 118, 220, 100);
+  // Bottom-right: speed + gear +
+  card(ctx, VIEW.width - 238, VIEW.height - 118, 220, 100, '#ff3b1f');
   const gear = gearFor(player.speed, player.spec.topSpeed);
   ctx.fillStyle = PALETTE.gold;
   ctx.beginPath();
@@ -113,7 +121,7 @@ export function drawHUD(ctx, race, cars, player, track) {
   ctx.fillStyle = f > 0.85 ? '#ff3b1f' : PALETTE.gold;
   ctx.fillRect(VIEW.width - 220, VIEW.height - 34, 184 * f, 7);
   // Bottom-left: track + lap time.
-  card(ctx, 18, VIEW.height - 78, 300, 60);
+  card(ctx, 18, VIEW.height - 78, 300, 60, '#f5f7fa');
   ctx.fillStyle = PALETTE.text;
   ctx.font = `700 22px ${FONT}`;
   ctx.textAlign = 'left';
@@ -121,7 +129,7 @@ export function drawHUD(ctx, race, cars, player, track) {
   ctx.fillStyle = PALETTE.muted;
   ctx.font = `400 18px ${FONT_NUM}`;
   ctx.fillText(`LAP ${fmtTime(currentLapTime(race))}  ·  BEST ${fmtTime(race.bestLap)}`, 34, VIEW.height - 26);
-  // Countdown lights banner (screen space, above the road, not over cars).
+  // Countdown lights banner (screen
   if (race.state === 'countdown') {
     const cx = VIEW.width / 2;
     ctx.save();
@@ -149,15 +157,15 @@ export function drawHUD(ctx, race, cars, player, track) {
   }
 }
 
-/** Finish card anchored to the left margin — compact, and the finish camera
- *  shifts the straight right so the card never touches road or cars. */
+/** Finish card anchored to the left margin — compact, never touching road or cars. */
 export function drawFinishCard(ctx, race) {
   const results = race.results;
   const w = 300;
-  const h = 78 + results.length * 30 + 52; // rows + button band below them
-  const x = 18;
-  const y = 140;
-  card(ctx, x, y, w, h);
+  const h = 78 + results.length * 18 + 52; // rows + button band below them
+  // The card sits over 100% open
+  const x = 700;
+  const y = 192;
+  card(ctx, x, y, w, h, '#ffc41c');
   const player = results.find((r) => r.name === 'YOU');
   ctx.fillStyle = PALETTE.gold;
   ctx.font = `700 32px ${FONT_NUM}`;
@@ -167,22 +175,22 @@ export function drawFinishCard(ctx, race) {
   ctx.font = `400 19px ${FONT_NUM}`;
   ctx.fillText(`GAP -${race.finishGap.toFixed(2)}s   BEST ${fmtTime(race.bestLap)}`, x + 16, y + 70);
   results.forEach((r, i) => {
-    const ry = y + 100 + i * 30;
+    const ry = y + 98 + i * 18;
     ctx.fillStyle = r.name === 'YOU' ? PALETTE.gold : PALETTE.muted;
-    ctx.font = `700 18px ${FONT_NUM}`;
+    ctx.font = `700 16px ${FONT_NUM}`;
     ctx.fillText(`P${r.pos}`, x + 16, ry);
     ctx.fillStyle = r.livery.body;
     ctx.beginPath();
-    ctx.arc(x + 62, ry - 6, 7, 0, Math.PI * 2);
+    ctx.arc(x + 62, ry - 5, 6, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = PALETTE.text;
-    ctx.font = `400 18px ${FONT}`;
+    ctx.font = `400 16px ${FONT}`;
     ctx.fillText(r.name, x + 78, ry);
     ctx.textAlign = 'right';
     ctx.fillText(fmtTime(r.time), x + w - 16, ry);
     ctx.textAlign = 'left';
   });
-  // RACE AGAIN / GARAGE buttons (clickable hit areas live in input.js).
+  // RACE AGAIN / GARAGE buttons
   ctx.fillStyle = '#ff3b1f';
   ctx.beginPath();
   ctx.roundRect(x + 16, y + h - 48, 128, 36, 8);

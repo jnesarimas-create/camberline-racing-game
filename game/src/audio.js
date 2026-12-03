@@ -1,6 +1,4 @@
-// CAMBERLINE audio — procedural Web Audio synth, no samples: engine pitch
-// follows speed, tire slip is filtered noise, the start beeps count the
-// lights. Created lazily on the first user gesture; silent in shot mode.
+// Audio: procedural Web Audio
 export function createAudio() {
   let ctx = null;
   let engineOsc = null;

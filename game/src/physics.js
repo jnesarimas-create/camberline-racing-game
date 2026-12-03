@@ -1,8 +1,5 @@
-// CAMBERLINE physics — a real slip-angle tire model, not a spline follower:
-// the player car has a velocity vector, steering rotates it toward the
-// heading, grip bleeds lateral velocity away, and gravel + barriers cost
-// speed. Braking early before a corner loads the front tires and pays back
-// an exit-traction surge; braking late pushes wide.
+// Slip-angle tire model: velocity
+// + barrier cost; early braking
 import { ROAD_HALF } from './config.js';
 import { curvatureAhead, pointAt, trackPosition } from './tracks.js';
 
@@ -42,11 +39,11 @@ export function stepCarPhysics(track, car, input, dt) {
   const spec = car.spec;
   const slipBefore = computeSlipAngle(car);
   car.braking = input.brake > 0.2;
-  // Steering: full lock at low speed, less as speed rises; drift widens it.
+  // Steering: full lock at low
   const steerAuthority = spec.turn * (car.speed < 120 ? 1.15 : 1 - Math.min(0.45, car.speed / 1600));
   car.steer = input.steer;
   car.heading += input.steer * steerAuthority * dt * (car.speed > 8 ? 1 : 0.25) * (input.handbrake ? 1.45 : 1);
-  // Longitudinal: throttle, brake, drag, off-track drag, surge.
+  // Longitudinal: throttle, brake,
   let accel = 0;
   if (input.throttle > 0) {
     accel += spec.accel * input.throttle * Math.max(0.12, 1 - car.speed / spec.topSpeed);
@@ -58,8 +55,8 @@ export function stepCarPhysics(track, car, input, dt) {
   let speed = car.speed + accel * dt;
   if (speed < 0) speed = 0;
   if (speed > spec.topSpeed * 1.12) speed = spec.topSpeed * 1.12;
-  // Velocity: forward component follows the new speed, lateral component
-  // is eaten by grip — less grip while handbraking or sliding.
+  // Velocity: forward component
+  // is eaten by grip — less grip
   const fx = Math.cos(car.heading);
   const fy = Math.sin(car.heading);
   const vForward = car.vx * fx + car.vy * fy;
@@ -73,12 +70,12 @@ export function stepCarPhysics(track, car, input, dt) {
   car.x += car.vx * dt;
   car.y += car.vy * dt;
   if (car.surge > 0) car.surge -= dt;
-  // Track position: nearest spline point, lateral offset, off-track flag.
+  // Track position: nearest spline
   const pos = trackPosition(track, car.x, car.y, car.s);
   car.s = pos.s;
   car.lateral = pos.lateral;
   car.offTrack = Math.abs(pos.lateral) > ROAD_HALF + 6;
-  // Gravel trap: heavy drag + dust once well outside the road.
+  // Gravel trap: heavy drag + dust
   if (Math.abs(pos.lateral) > ROAD_HALF + 46) {
     car.speed *= Math.exp(-1.1 * dt);
     car.vx *= Math.exp(-1.1 * dt);
@@ -86,7 +83,7 @@ export function stepCarPhysics(track, car, input, dt) {
   }
   const slipAfter = computeSlipAngle(car);
   car.slipping = Math.abs(slipAfter) > 0.22 || (input.handbrake && car.speed > 160);
-  // Barrier scrape: clamp inside a hard outer bound, bleed speed, spark.
+  // Barrier scrape: clamp inside a
   const hard = ROAD_HALF + 130;
   let scraped = false;
   if (Math.abs(pos.lateral) > hard) {

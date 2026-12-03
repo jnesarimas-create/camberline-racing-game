@@ -1,5 +1,4 @@
-// CAMBERLINE race — countdown lights, laps, timing, positions and the
-// photo finish. Lap times are real: crossing the line stamps the clock.
+// CAMBERLINE race — countdown
 import { LAPS, TOTAL_CARS } from './config.js';
 import { standings } from './ai.js';
 
@@ -9,8 +8,8 @@ export function createRace(track) {
   return {
     track,
     time: 0,
-    state: 'title', // title | countdown | racing | finished
-    lights: 0, // 0..5 red lights lit; 5 + go flag = green
+    state: 'title', // title | countdown | racing |
+    lights: 0, // 0..5 red lights lit; 5 + go
     go: false,
     countT: 0,
     lapStart: 0,
@@ -54,7 +53,7 @@ export function stepCountdown(race, dt) {
 export function stepRace(race, cars, player, dt) {
   race.time += dt;
   const len = race.track.spline.length;
-  // Crossed the line: s wrapped from near len back to near 0.
+  // Crossed the line: s wrapped
   if (race.lastS > len - 260 && player.s < 260) {
     const lapTime = race.time - race.lapStart;
     race.lapTimes.push(lapTime);
@@ -70,7 +69,7 @@ export function stepRace(race, cars, player, dt) {
   race.lastS = player.s;
   const order = standings(cars, len);
   race.playerPos = order.indexOf(player) + 1;
-  // AI lap counting: same wrap rule per car.
+  // AI lap counting: same wrap rule
   for (const car of cars) {
     if (car.isPlayer || car.finished) continue;
     if (car._lastS === undefined) car._lastS = car.s;
