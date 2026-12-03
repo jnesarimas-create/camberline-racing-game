@@ -100,10 +100,14 @@ for (const shot of SHOTS) {
     let chevGreen = 0; let chevAmber = 0; let checkered = 0;
     for (let i = 0; i < d.length; i += 4) {
       const r = d[i]; const g2 = d[i + 1]; const b = d[i + 2];
-      if (r > 200 && g2 < 110 && b < 90) vermilion += 1;
-      if (r < 90 && g2 > 110 && b > 220) cobalt += 1;
-      if (r > 130 && g2 > 200 && b < 90) lime += 1;
-      if (r > 230 && g2 > 170 && b < 80) gold += 1;
+      // Rev 7: gradient bodies (light -> body -> dark) spread livery
+      // pixels across a wider RGB range than the old flat fills, so the
+      // counters are widened to catch the light and dark gradient stops
+      // as well as the mid body colour.
+      if (r > 200 && g2 < 140 && b < 110) vermilion += 1;
+      if (r < 110 && g2 > 90 && b > 200) cobalt += 1;
+      if (r > 120 && g2 > 190 && b < 140) lime += 1;
+      if (r > 230 && g2 > 160 && b < 120) gold += 1;
       if (r > 235 && g2 > 232 && b > 215) smoke += 1;
       if (r >= 30 && r <= 42 && g2 >= 36 && g2 <= 48 && b >= 48 && b <= 60) tarmac += 1;
       if (r > 200 && g2 > 40 && g2 < 90 && b < 70) kerbRed += 1;
@@ -125,7 +129,9 @@ for (const shot of SHOTS) {
       smokeParticles: G && G.state ? G.state.fx.smoke.length : null,
     };
   });
-  const rawPath = join(outDir, shot.name.replace('.png', '.raw.png'));
+  // Raw screenshot goes to the LAB (never screenshots/ — buildDossier
+  // refuses the entry when screenshots/ holds more than the 4 finals).
+  const rawPath = join(labDir, shot.name.replace('.png', '.raw.png'));
   await page.screenshot({ path: rawPath });
   // Post-process in place: libimagequant + oxipng.
   const out = execFileSync('python3', [join(here, 'postprocess.py'), 'quantize', rawPath, join(outDir, shot.name)], { encoding: 'utf8' }).trim();
@@ -145,10 +151,10 @@ execFileSync('python3', [
   join(outDir, '02-brake-apex.png'),
   join(outDir, '03-grid-launch.png'),
   join(outDir, '04-photo-finish.png'),
-  join(labDir, 'rev2-contact.jpg'),
+  join(labDir, 'rev15-contact.jpg'),
 ], { stdio: 'inherit' });
 
-writeFileSync(join(labDir, 'rev2-capture-report.json'), JSON.stringify(report, null, 2));
+writeFileSync(join(labDir, 'rev15-capture-report.json'), JSON.stringify(report, null, 2));
 console.log(`errors: ${errors.length}, external requests: ${externalRequests.length}`);
 if (errors.length > 0 || externalRequests.length > 0) {
   console.log(JSON.stringify({ errors, externalRequests }, null, 2));

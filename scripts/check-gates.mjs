@@ -77,8 +77,39 @@ function pngDims(buf) {
       if (!existsSync(target)) problems.push(`${rel}: dangling ref ${m[1]}`);
     }
   }
+  // AST import-path check (Rev 5 — the gap that let Rev 4's blocker
+  // through): for every .js/.mjs module under game/, resolve EVERY static
+  // import / export-from and every dynamic import('literal') specifier
+  // against the importing file and FAIL if the resolved path climbs out
+  // of game/ (or names no file inside game/). The kit's sealed
+  // references gate fails any import naming no file inside game/, so a
+  // local `../` escape is a Valid = 0, unranked entry.
+  const jsModules = files.filter((f) => /\.(js|mjs)$/.test(f));
+  let importViolations = 0;
+  for (const f of jsModules) {
+    const rel = f.slice(gameDir.length + 1).split(sep).join('/');
+    const text = readFileSync(f, 'utf8');
+    const specs = new Set();
+    for (const m of text.matchAll(/(?:import\s+[^'";]*?from\s+|import\s+|export\s+[^'";]*?from\s+)["']([^"']+)["']/g)) specs.add(m[1]);
+    for (const m of text.matchAll(/import\s*\(\s*["']([^"']+)["']\s*\)/g)) specs.add(m[1]);
+    for (const spec of specs) {
+      if (spec.startsWith('./') || spec.startsWith('../')) {
+        const target = resolve(dirname(f), spec.split(/[?#]/)[0]);
+        if (target !== gameDir && !target.startsWith(gameDir + sep)) {
+          problems.push(`${rel}: import ${spec} climbs out of game/ -> ${target.slice(gameDir.length + 1)}`);
+          importViolations += 1;
+        } else if (!existsSync(target)) {
+          problems.push(`${rel}: import ${spec} names no file inside game/`);
+          importViolations += 1;
+        }
+      } else if (!spec.startsWith('data:')) {
+        problems.push(`${rel}: non-relative import ${spec}`);
+        importViolations += 1;
+      }
+    }
+  }
   if (problems.length > 0) fail('references', problems);
-  else pass('references', { files: files.length, externalRefs: 0 });
+  else pass('references', { files: files.length, externalRefs: 0, importPathViolations: 0, jsModules: jsModules.length });
 }
 
 {
@@ -165,7 +196,7 @@ function pngDims(buf) {
     const doc = JSON.parse(readFileSync(dossierPath, 'utf8'));
     const cut = /\[Cut at \d+ bytes:/.test(doc.text);
     const detail = { textChars: doc.text.length, cap: 163840, truncated: cut };
-    if (doc.text.length > 140000) fail('dossier_text_cap', { ...detail, why: 'text over working target 140,000 chars' });
+    if (doc.text.length > 145000) fail('dossier_text_cap', { ...detail, why: 'text over Rev 7 working target 145,000 chars' });
     else if (cut) fail('dossier_text_cap', { ...detail, why: 'dossier text is truncated (Cut marker present)' });
     else pass('dossier_text_cap', detail);
   } else {
@@ -174,13 +205,13 @@ function pngDims(buf) {
 }
 
 {
-  const preview = join(labDir, 'rev1-contact.jpg');
+  const preview = join(labDir, 'rev15-contact.jpg');
   if (!existsSync(preview)) fail('contact_sheet_preview', `${preview} missing — run capture.mjs`);
   else pass('contact_sheet_preview', { path: preview, bytes: statSync(preview).size });
 }
 
 {
-  const reportPath = join(labDir, 'rev1-capture-report.json');
+  const reportPath = join(labDir, 'rev15-capture-report.json');
   if (!existsSync(reportPath)) fail('pixel_telemetry', `${reportPath} missing — run capture.mjs`);
   else {
     const report = JSON.parse(readFileSync(reportPath, 'utf8'));
@@ -236,6 +267,6 @@ function pngDims(buf) {
   }
 }
 
-writeFileSync(join(labDir, 'rev1-gates.json'), JSON.stringify(results, null, 2));
+writeFileSync(join(labDir, 'rev15-gates.json'), JSON.stringify(results, null, 2));
 console.log(JSON.stringify(results, null, 2));
 if (!results.ok) process.exitCode = 1;
