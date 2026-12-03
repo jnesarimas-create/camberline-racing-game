@@ -36,7 +36,7 @@ function seedSmokeAt(fx, car, n) {
   // Let the puffs age a little so they read as billowing, not just spawned.
   for (const p of fx.smoke) {
     p.life = 0.12 + (p.r % 10) / 50;
-    p.r += 6;
+    p.r += 2;
   }
 }
 
@@ -81,8 +81,8 @@ function stageCover() {
   // Camera framed on the seaside hairpin: sea on the right edge, finish
   // straight + gantry visible at the left edge, pack spread as a battle.
   st.camera = {
-    x: player.x - 450,
-    y: player.y + 170,
+    x: player.x - 100,
+    y: player.y + 20,
   };
   return st;
 }
@@ -123,7 +123,7 @@ function stageApex() {
   race.playerPos = 3;
   race.go = true;
   race.lights = 5;
-  st.camera = { x: player.x + Math.cos(player.heading) * 60, y: player.y + Math.sin(player.heading) * 60 };
+  st.camera = { x: player.x + 60, y: player.y - 60 };
   return st;
 }
 
@@ -138,7 +138,7 @@ function stageGrid() {
   cars.forEach((car, i) => {
     const row = Math.floor(i / 2);
     const roll = 8 + i * 4;
-    placeCar(track, car, len - 46 - row * 150 - 20 + roll, (i % 2 === 0 ? -52 : 52), 226 + (5 - i) * 6);
+    placeCar(track, car, len - 46 - row * 170 - 20 + roll, (i % 2 === 0 ? -52 : 52), 226 + (5 - i) * 6);
     seedSmokeAt(fx, car, 2);
   });
   race.state = 'racing';
@@ -149,7 +149,7 @@ function stageGrid() {
   race.lights = 5;
   race.gridLaunch = true; // grid boxes stay bold for the launch shot
   const player = cars[0];
-  st.camera = { x: player.x + Math.cos(player.heading) * 120, y: player.y + Math.sin(player.heading) * 120 };
+  st.camera = { x: player.x + 270, y: player.y - 65 };
   return st;
 }
 
@@ -194,9 +194,10 @@ function stageFinish() {
     { pos: 5, name: 'KATO', classId: 'gt', livery: cars[4].livery, time: 86.3, bestLap: 28.6 },
     { pos: 6, name: 'SOL', classId: 'dart', livery: cars[5].livery, time: 87.1, bestLap: 29.0 },
   ];
-  // Camera shifted right so the finish straight sits clear of the
-  // left-margin finish card: the road approach starts right of the card.
-  st.camera = { x: player.x - 430, y: player.y };
+  // Camera shifted left and up so the finish straight sits in the
+  // lower-middle band and the left-margin finish card sits over open
+  // grass west of the west leg (zero road or cars behind it).
+  st.camera = { x: player.x - 580, y: player.y - 90 };
   return st;
 }
 

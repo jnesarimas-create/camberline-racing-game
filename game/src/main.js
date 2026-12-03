@@ -13,7 +13,7 @@ import { stepCarPhysics } from './physics.js';
 import { stepAI } from './ai.js';
 import { createRace, startCountdown, stepCountdown, stepRace, kmh } from './race.js';
 import { createEffects, addSkid, addSmoke, addSparks, addDust, addExhaustPop, stepEffects, drawSkids, drawSmokeDust, drawSparksPops } from './effects.js';
-import { drawWorld, drawSpeedStreaks, cameraFor } from './render-world.js';
+import { drawWorld, drawOverheadGantry, drawSpeedStreaks, cameraFor } from './render-world.js';
 import { drawExtrudedCar } from './render-cars.js';
 import { drawHUD, drawFinishCard, drawTitle } from './hud.js';
 import { ACTION_CONFIRM, ACTION_PAUSE, ACTION_RESTART, createInput } from './input.js';
@@ -54,6 +54,8 @@ function render(state) {
   drawSmokeDust(ctx, fx);
   const sorted = [...cars].sort((a, b) => a.y - b.y);
   for (const car of sorted) drawExtrudedCar(ctx, car);
+  // Overhead gantry AFTER the cars: cars pass UNDER the truss.
+  drawOverheadGantry(ctx, track, race.lights, race.go);
   drawSparksPops(ctx, fx);
   ctx.restore();
   drawSpeedStreaks(ctx, kmh(player.speed), player.heading);

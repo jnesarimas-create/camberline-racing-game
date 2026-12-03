@@ -45,7 +45,7 @@ export function addSmoke(fx, car, n) {
       x: bx, y: by,
       vx: -car.vx * 0.12 + (fx.rng() - 0.5) * 22,
       vy: -car.vy * 0.12 - 8 - fx.rng() * 10,
-      r: 3 + fx.rng() * 5, life: 0, max: 0.35 + fx.rng() * 0.3,
+      r: 3 + fx.rng() * 3, life: 0, max: 0.35 + fx.rng() * 0.3,
     });
   }
   if (fx.smoke.length > MAX_PARTICLES) fx.smoke.splice(0, fx.smoke.length - MAX_PARTICLES);
@@ -66,7 +66,7 @@ export function addDust(fx, car, n) {
       y: car.y + (fx.rng() - 0.5) * 60,
       vx: (fx.rng() - 0.5) * 60,
       vy: (fx.rng() - 0.5) * 60 - 10,
-      r: 8 + fx.rng() * 12, life: 0, max: 0.7 + fx.rng() * 0.5,
+      r: 6 + fx.rng() * 6, life: 0, max: 0.7 + fx.rng() * 0.5,
     });
   }
   if (fx.dust.length > MAX_PARTICLES) fx.dust.splice(0, fx.dust.length - MAX_PARTICLES);
